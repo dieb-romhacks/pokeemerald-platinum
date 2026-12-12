@@ -2690,7 +2690,9 @@ void BtlController_HandlePrintString(enum BattlerId battler)
 
     if (*stringId == STRINGID_GOTAWAYSAFELY
      || *stringId == STRINGID_CANTESCAPE
+     || *stringId == STRINGID_CANTESCAPE2
      || *stringId == STRINGID_NORUNNINGFROMTRAINERS
+     || *stringId == STRINGID_QUESTIONFORFEITBATTLE
      || IsControllerWally(battler))
         gBattlerControllerFuncs[battler] = Controller_WaitForRunMessage;
     else

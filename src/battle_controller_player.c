@@ -1869,7 +1869,7 @@ static const union AnimCmd sAnim_BattleActionCursor[] = {
     ANIMCMD_FRAME(0, 12),
     ANIMCMD_FRAME(32, 12),
     ANIMCMD_FRAME(64, 12),
-    ANIMCMD_FRAME(96, 12),
+    ANIMCMD_FRAME(32, 12),
     ANIMCMD_JUMP(0),
 };
 
@@ -1885,7 +1885,7 @@ static const struct CompressedSpriteSheet sBattleActionButtonsSpriteSheet = {
 
 static const struct CompressedSpriteSheet sBattleActionCursorSpriteSheet = {
     .data = gBattleActionCursorGfx,
-    .size = 0x1000,
+    .size = 0x0C00,
     .tag = TAG_BATTLE_ACTION_CURSOR,
 };
 
@@ -1919,6 +1919,7 @@ static u8 sBattleActionButtonSpriteIds[4];
 static u8 sBattleActionCursorSpriteId;
 static bool8 sBattleActionMenuSpriteIdsInitialized;
 static bool8 sBattleActionMenuIsVisible;
+static bool8 sBattleActionMenuSpritesActive;
 
 static bool8 IsPlatinumActionMenuEnabled(void)
 {
@@ -1937,6 +1938,32 @@ static bool8 IsBattleActionButtonSpriteActive(u8 spriteId, s32 button)
 {
     return IsBattleActionMenuSpriteActive(spriteId, &sBattleActionButtonSpriteTemplate)
         && gSprites[spriteId].animNum == button;
+}
+
+static void DestroyBattleActionMenuSprites(void)
+{
+    s32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
+    {
+        if (IsBattleActionMenuSpriteActive(sBattleActionButtonSpriteIds[i], &sBattleActionButtonSpriteTemplate))
+            DestroySprite(&gSprites[sBattleActionButtonSpriteIds[i]]);
+
+        sBattleActionButtonSpriteIds[i] = SPRITE_NONE;
+    }
+
+    if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+        DestroySprite(&gSprites[sBattleActionCursorSpriteId]);
+
+    sBattleActionCursorSpriteId = SPRITE_NONE;
+
+    FreeSpriteTilesByTag(TAG_BATTLE_ACTION_BUTTONS);
+    FreeSpritePaletteByTag(TAG_BATTLE_ACTION_BUTTONS);
+    FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
+    FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
+
+    sBattleActionMenuSpritesActive = FALSE;
+    sBattleActionMenuIsVisible = FALSE;
 }
 
 static bool8 CreateBattleActionMenuSprites(void)
@@ -1962,14 +1989,30 @@ static bool8 CreateBattleActionMenuSprites(void)
         }
     }
 
-    // ResetSpriteData clears these sprites and their graphics when returning
-    // from the Bag or party menu, so reload the assets when none remain.
+    // Reload the button sheet after ResetSpriteData clears its sprites.
     if (!hasButtonSprites)
     {
         FreeSpriteTilesByTag(TAG_BATTLE_ACTION_BUTTONS);
         FreeSpritePaletteByTag(TAG_BATTLE_ACTION_BUTTONS);
+
+        if (!CanAllocSpriteTiles(sBattleActionButtonsSpriteSheet.size / 32))
+        {
+            return FALSE;
+        }
+
         LoadCompressedSpriteSheet(&sBattleActionButtonsSpriteSheet);
+
+        if (GetSpriteTileStartByTag(TAG_BATTLE_ACTION_BUTTONS) == 0xFFFF)
+        {
+            return FALSE;
+        }
+
         LoadSpritePalette(&sBattleActionButtonsSpritePalette);
+
+        if (IndexOfSpritePaletteTag(TAG_BATTLE_ACTION_BUTTONS) == 0xFF)
+        {
+            return FALSE;
+        }
     }
 
     for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
@@ -1980,43 +2023,68 @@ static bool8 CreateBattleActionMenuSprites(void)
             s32 y = (i & 2) ? 149 : 125;
             u32 spriteId = CreateSprite(&sBattleActionButtonSpriteTemplate, x, y, 1);
 
-            if (spriteId < MAX_SPRITES)
+            if (spriteId == MAX_SPRITES)
             {
-                sBattleActionButtonSpriteIds[i] = spriteId;
-                gSprites[spriteId].oam.priority = 0;
-                StartSpriteAnim(&gSprites[spriteId], i);
-                gSprites[spriteId].invisible = TRUE;
+                return FALSE;
             }
-            else
-            {
-                sBattleActionButtonSpriteIds[i] = SPRITE_NONE;
-            }
-        }
 
+            sBattleActionButtonSpriteIds[i] = spriteId;
+            gSprites[spriteId].oam.priority = 0;
+            StartSpriteAnim(&gSprites[spriteId], i);
+            gSprites[spriteId].invisible = TRUE;
+        }
     }
 
+    // The animated cursor is optional. If its graphics do not fit,
+    // keep the action buttons and use the original tilemap cursor instead.
     if (!IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
     {
         FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
         FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
-        LoadCompressedSpriteSheet(&sBattleActionCursorSpriteSheet);
-        LoadSpritePalette(&sBattleActionCursorSpritePalette);
+        sBattleActionCursorSpriteId = SPRITE_NONE;
 
-        u32 spriteId = CreateSprite(&sBattleActionCursorSpriteTemplate, 151, 124, 0);
-        if (spriteId < MAX_SPRITES)
+        if (CanAllocSpriteTiles(sBattleActionCursorSpriteSheet.size / 32))
         {
-            sBattleActionCursorSpriteId = spriteId;
-            gSprites[spriteId].oam.priority = 0;
-            StartSpriteAnim(&gSprites[spriteId], 0);
-            gSprites[spriteId].invisible = TRUE;
+            LoadCompressedSpriteSheet(&sBattleActionCursorSpriteSheet);
+
+            if (GetSpriteTileStartByTag(TAG_BATTLE_ACTION_CURSOR) != 0xFFFF)
+            {
+                LoadSpritePalette(&sBattleActionCursorSpritePalette);
+
+                if (IndexOfSpritePaletteTag(TAG_BATTLE_ACTION_CURSOR) != 0xFF)
+                {
+                    u32 spriteId = CreateSprite(&sBattleActionCursorSpriteTemplate, 151, 124, 0);
+
+                    if (spriteId < MAX_SPRITES)
+                    {
+                        sBattleActionCursorSpriteId = spriteId;
+                        gSprites[spriteId].oam.priority = 0;
+                        StartSpriteAnim(&gSprites[spriteId], 0);
+                        gSprites[spriteId].invisible = TRUE;
+                    }
+                }
+            }
         }
-        else
+
+        // Release any partial cursor allocation if the optional sprite
+        // could not be created.
+        if (!IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
         {
-            sBattleActionCursorSpriteId = SPRITE_NONE;
+            FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
+            FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
         }
     }
 
-    return IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate);
+    // Only the four action buttons are required for a working menu.
+    for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
+    {
+        if (!IsBattleActionButtonSpriteActive(sBattleActionButtonSpriteIds[i], i))
+        {
+            return FALSE;
+        }
+    }
+
+    return TRUE;
 }
 
 static void ShowBattleActionMenuSprites(void)
@@ -2024,8 +2092,13 @@ static void ShowBattleActionMenuSprites(void)
     s32 i;
 
     if (!CreateBattleActionMenuSprites())
+    {
+        DestroyBattleActionMenuSprites();
+        BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
         return;
+    }
 
+    sBattleActionMenuSpritesActive = TRUE;
     sBattleActionMenuIsVisible = TRUE;
 
     for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
@@ -2064,7 +2137,14 @@ static void HideBattleActionMenuSprites(void)
     }
 
     if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+    {
         gSprites[sBattleActionCursorSpriteId].invisible = TRUE;
+    }
+    else
+    {
+        for (i = 0; i < 4; i++)
+            ActionSelectionDestroyCursorAt(i);
+    }
 
     // Remove the backing window along with the action sprites.
     ClearWindowTilemap(B_WIN_ACTION_MENU);
@@ -2078,70 +2158,62 @@ void PlayerHideBattleActionMenuSprites(void)
 
 void PlayerFreeBattleActionMenuSprites(void)
 {
-    s32 i;
-
     if (!IsPlatinumActionMenuEnabled() || !sBattleActionMenuSpriteIdsInitialized)
         return;
 
-    if (sBattleActionMenuIsVisible)
-        HideBattleActionMenuSprites();
-
-    for (i = 0; i < ARRAY_COUNT(sBattleActionButtonSpriteIds); i++)
-    {
-        if (IsBattleActionMenuSpriteActive(sBattleActionButtonSpriteIds[i], &sBattleActionButtonSpriteTemplate))
-            DestroySprite(&gSprites[sBattleActionButtonSpriteIds[i]]);
-
-        sBattleActionButtonSpriteIds[i] = SPRITE_NONE;
-    }
-
-    if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
-        DestroySprite(&gSprites[sBattleActionCursorSpriteId]);
-
-    sBattleActionCursorSpriteId = SPRITE_NONE;
-
-    // Release the shared graphics and palette allocations before move effects.
-    FreeSpriteTilesByTag(TAG_BATTLE_ACTION_BUTTONS);
-    FreeSpritePaletteByTag(TAG_BATTLE_ACTION_BUTTONS);
-    FreeSpriteTilesByTag(TAG_BATTLE_ACTION_CURSOR);
-    FreeSpritePaletteByTag(TAG_BATTLE_ACTION_CURSOR);
+    HideBattleActionMenuSprites();
+    DestroyBattleActionMenuSprites();
 }
 
 void ActionSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)
 {
-    if (IsPlatinumActionMenuEnabled())
+    if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpritesActive)
     {
-        if (sBattleActionMenuIsVisible
-         && IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
+        if (!sBattleActionMenuIsVisible)
+            return;
+
+        if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
         {
             gSprites[sBattleActionCursorSpriteId].x = (cursorPosition & 1) ? 210 : 151;
             gSprites[sBattleActionCursorSpriteId].y = (cursorPosition & 2) ? 147 : 124;
             gSprites[sBattleActionCursorSpriteId].invisible = FALSE;
+            return;
         }
-        return;
+
+        // No animated cursor sprite: use the original BG cursor below.
     }
 
     u16 src[2];
+
     src[0] = 1;
     src[1] = 2;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 7 * (cursorPosition & 1) + 16, 35 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src,
+        7 * (cursorPosition & 1) + 16,
+        35 + (cursorPosition & 2),
+        1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
 }
 
 void ActionSelectionDestroyCursorAt(u8 cursorPosition)
 {
-    if (IsPlatinumActionMenuEnabled())
+    if (IsPlatinumActionMenuEnabled() && sBattleActionMenuSpritesActive
+        && IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
     {
-        if (IsBattleActionMenuSpriteActive(sBattleActionCursorSpriteId, &sBattleActionCursorSpriteTemplate))
-            gSprites[sBattleActionCursorSpriteId].invisible = TRUE;
+        gSprites[sBattleActionCursorSpriteId].invisible = TRUE;
         return;
     }
 
+    // Erase the original BG cursor when the animated sprite is unavailable.
     u16 src[2];
+
     src[0] = 0x1016;
     src[1] = 0x1016;
 
-    CopyToBgTilemapBufferRect_ChangePalette(0, src, 7 * (cursorPosition & 1) + 16, 35 + (cursorPosition & 2), 1, 2, 0x11);
+    CopyToBgTilemapBufferRect_ChangePalette(0, src,
+        7 * (cursorPosition & 1) + 16,
+        35 + (cursorPosition & 2),
+        1, 2, 0x11);
     CopyBgTilemapBufferToVram(0);
 }
 
