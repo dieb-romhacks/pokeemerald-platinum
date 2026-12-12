@@ -2223,15 +2223,6 @@ void Controller_WaitForString(enum BattlerId battler)
         BtlController_Complete(battler);
 }
 
-static void Controller_WaitForRunMessage(enum BattlerId battler)
-{
-    if (!IsDma3ManagerBusyWithBgCopy())
-    {
-        PlayerHideBattleActionMenuSprites();
-        gBattlerControllerFuncs[battler] = Controller_WaitForString;
-    }
-}
-
 static void Controller_WaitForPartyStatusSummary(enum BattlerId battler)
 {
     if (gBattleSpritesDataPtr->healthBoxesData[battler].partyStatusDelayTimer++ > 92)
@@ -2688,15 +2679,7 @@ void BtlController_HandlePrintString(enum BattlerId battler)
         }
     }
 
-    if (*stringId == STRINGID_GOTAWAYSAFELY
-     || *stringId == STRINGID_CANTESCAPE
-     || *stringId == STRINGID_CANTESCAPE2
-     || *stringId == STRINGID_NORUNNINGFROMTRAINERS
-     || *stringId == STRINGID_QUESTIONFORFEITBATTLE
-     || IsControllerWally(battler))
-        gBattlerControllerFuncs[battler] = Controller_WaitForRunMessage;
-    else
-        gBattlerControllerFuncs[battler] = Controller_WaitForString;
+    gBattlerControllerFuncs[battler] = Controller_WaitForString;
 
     if (ShouldUpdateTvData(battler))
         BattleTv_SetDataBasedOnString(*stringId);
