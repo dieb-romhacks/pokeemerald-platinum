@@ -1202,19 +1202,19 @@ static const struct OamData sOamData_SummaryIcon =
 };
 
 static const u32 sSummaryShinyGfx[] =
-    INCBIN_U32("graphics/summary_screen/dpp/shiny.4bpp.lz");
+    INCBIN_U32("graphics/summary_screen/shiny.4bpp.lz");
 static const u16 sSummaryShinyPal[] =
-    INCBIN_U16("graphics/summary_screen/dpp/shiny.gbapal");
+    INCBIN_U16("graphics/summary_screen/shiny.gbapal");
 
 static const u32 sSummaryNatureNegativeGfx[] =
-    INCBIN_U32("graphics/summary_screen/dpp/negative_nature.4bpp.lz");
+    INCBIN_U32("graphics/summary_screen/negative_nature.4bpp.lz");
 static const u16 sSummaryNatureNegativePal[] =
-    INCBIN_U16("graphics/summary_screen/dpp/negative_nature.gbapal");
+    INCBIN_U16("graphics/summary_screen/negative_nature.gbapal");
 
 static const u32 sSummaryNaturePositiveGfx[] =
-    INCBIN_U32("graphics/summary_screen/dpp/positive_nature.4bpp.lz");
+    INCBIN_U32("graphics/summary_screen/positive_nature.4bpp.lz");
 static const u16 sSummaryNaturePositivePal[] =
-    INCBIN_U16("graphics/summary_screen/dpp/positive_nature.gbapal");
+    INCBIN_U16("graphics/summary_screen/positive_nature.gbapal");
 
 #define SUMMARY_ICON_SPRITE(name, gfx, pal, spriteTag) \
 static const struct CompressedSpriteSheet sSummary##name##Sheet = \
