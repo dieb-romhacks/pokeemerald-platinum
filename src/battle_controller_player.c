@@ -1950,8 +1950,6 @@ static void ShowMoveSelectionTypeIcon(enum Type type)
 
     sMoveSelectionTypeIconSpriteId =
         CreateSpriteUnchecked(&sSpriteTemplate_MoveSelectionTypeIcon, 214, 144, 1);
-    if (sMoveSelectionTypeIconSpriteId == MAX_SPRITES)
-        sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
 }
 
 static void HideMoveSelectionCategoryIcon(void)
