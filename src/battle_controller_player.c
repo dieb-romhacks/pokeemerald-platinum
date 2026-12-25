@@ -1927,6 +1927,9 @@ static void ShowMoveSelectionTypeIcon(enum Type type)
      || gTypesInfo[type].palette > 15)
         return;
 
+    // Allocate only when the icon is first needed, after the move-menu graphics load.
+    MoveSelectionTypeIcon_LoadSpritesGfx();
+
     tileStart = GetSpriteTileStartByTag(TAG_MOVE_SELECTION_TYPE_ICON);
     paletteNum = IndexOfSpritePaletteTag(TAG_MOVE_SELECTION_TYPE_ICON);
     if (tileStart == TAG_NONE || paletteNum == 0xFF)
@@ -3086,9 +3089,6 @@ static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmedia
         BattleMoveSelection_Hide();
         return FALSE;
     }
-
-    // Load the type icon after the move-menu graphics have taken their larger tile allocations.
-    MoveSelectionTypeIcon_LoadSpritesGfx();
 
     MoveSelectionDestroyCursorAt(gMoveSelectionCursor[battler]);
 
