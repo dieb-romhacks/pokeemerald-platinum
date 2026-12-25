@@ -1941,7 +1941,7 @@ static void ShowMoveSelectionTypeIcon(enum Type type)
         return;
 
     DecompressDataWithHeaderWram(gMoveTypes_Gfx, gfx);
-    CpuCopy32(gfx + type * 0x100, (void *)(OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP), 0x100);
+    CpuCopy32(gfx + type * 0x100, (void *)((u8 *)OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP), 0x100);
     Free(gfx);
 
     palette.data = &gMoveTypes_Pal[(gTypesInfo[type].palette - 13) * 16];
