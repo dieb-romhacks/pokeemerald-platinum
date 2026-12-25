@@ -3087,6 +3087,9 @@ static bool8 ShowMoveSelectionGraphics(enum BattlerId battler, bool8 showImmedia
         return FALSE;
     }
 
+    // Load the type icon after the move-menu graphics have taken their larger tile allocations.
+    MoveSelectionTypeIcon_LoadSpritesGfx();
+
     MoveSelectionDestroyCursorAt(gMoveSelectionCursor[battler]);
 
     if (showImmediately)
