@@ -1872,22 +1872,64 @@ static void HideMoveSelectionTypeIcon(void)
         DestroySprite(&gSprites[sMoveSelectionTypeIconSpriteId]);
 
     sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
-    FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-    FreeSpritePaletteByTag(TAG_MOVE_SELECTION_TYPE_ICON);
 }
 
-static void ShowMoveSelectionTypeIcon(enum Type type)
+void MoveSelectionTypeIcon_LoadSpritesGfx(void)
 {
     struct SpriteSheet sheet;
     struct SpritePalette palette;
     u8 *gfx;
     u32 gfxSize;
 
+    if (GetSpriteTileStartByTag(TAG_MOVE_SELECTION_TYPE_ICON) == TAG_NONE)
+    {
+        gfxSize = GetDecompressedDataSize(gMoveTypes_Gfx);
+        if (gfxSize < ((u32)TYPE_NORMAL + 1) * 0x100)
+            return;
+
+        gfx = Alloc(gfxSize);
+        if (gfx == NULL)
+            return;
+
+        DecompressDataWithHeaderWram(gMoveTypes_Gfx, gfx);
+
+        sheet.data = gfx + TYPE_NORMAL * 0x100;
+        sheet.size = 0x100;
+        sheet.tag = TAG_MOVE_SELECTION_TYPE_ICON;
+        LoadSpriteSheet(&sheet);
+        Free(gfx);
+
+        if (GetSpriteTileStartByTag(TAG_MOVE_SELECTION_TYPE_ICON) == TAG_NONE)
+            return;
+    }
+
+    if (IndexOfSpritePaletteTag(TAG_MOVE_SELECTION_TYPE_ICON) == 0xFF)
+    {
+        palette.data = &gMoveTypes_Pal[(gTypesInfo[TYPE_NORMAL].palette - 13) * 16];
+        palette.tag = TAG_MOVE_SELECTION_TYPE_ICON;
+        if (LoadSpritePalette(&palette) == 0xFF)
+            FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+    }
+}
+
+static void ShowMoveSelectionTypeIcon(enum Type type)
+{
+    struct SpritePalette palette;
+    u8 *gfx;
+    u32 gfxSize;
+    u16 tileStart;
+    u8 paletteNum;
+
     HideMoveSelectionTypeIcon();
 
     if (type >= NUMBER_OF_MON_TYPES
      || gTypesInfo[type].palette < 13
      || gTypesInfo[type].palette > 15)
+        return;
+
+    tileStart = GetSpriteTileStartByTag(TAG_MOVE_SELECTION_TYPE_ICON);
+    paletteNum = IndexOfSpritePaletteTag(TAG_MOVE_SELECTION_TYPE_ICON);
+    if (tileStart == TAG_NONE || paletteNum == 0xFF)
         return;
 
     gfxSize = GetDecompressedDataSize(gMoveTypes_Gfx);
@@ -1899,34 +1941,17 @@ static void ShowMoveSelectionTypeIcon(enum Type type)
         return;
 
     DecompressDataWithHeaderWram(gMoveTypes_Gfx, gfx);
-
-    sheet.data = gfx + type * 0x100;
-    sheet.size = 0x100;
-    sheet.tag = TAG_MOVE_SELECTION_TYPE_ICON;
-
-    LoadSpriteSheet(&sheet);
-    if (GetSpriteTileStartByTag(TAG_MOVE_SELECTION_TYPE_ICON) == TAG_NONE)
-    {
-        Free(gfx);
-        return;
-    }
+    CpuCopy32(gfx + type * 0x100, (void *)(OBJ_VRAM0 + tileStart * TILE_SIZE_4BPP), 0x100);
     Free(gfx);
 
     palette.data = &gMoveTypes_Pal[(gTypesInfo[type].palette - 13) * 16];
     palette.tag = TAG_MOVE_SELECTION_TYPE_ICON;
-    if (LoadSpritePalette(&palette) == 0xFF)
-    {
-        FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-        return;
-    }
+    LoadSpritePaletteInSlot(&palette, paletteNum);
 
     sMoveSelectionTypeIconSpriteId =
         CreateSpriteUnchecked(&sSpriteTemplate_MoveSelectionTypeIcon, 214, 144, 1);
     if (sMoveSelectionTypeIconSpriteId == MAX_SPRITES)
-    {
-        FreeSpriteTilesByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-        FreeSpritePaletteByTag(TAG_MOVE_SELECTION_TYPE_ICON);
-    }
+        sMoveSelectionTypeIconSpriteId = MAX_SPRITES;
 }
 
 static void HideMoveSelectionCategoryIcon(void)
