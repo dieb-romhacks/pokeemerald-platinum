@@ -1914,6 +1914,10 @@ static void HideMoveSelectionCategoryIcon(void)
         DestroySprite(&gSprites[sMoveSelectionCategoryIconSpriteId]);
 
     sMoveSelectionCategoryIconSpriteId = MAX_SPRITES;
+
+    FillWindowPixelBuffer(B_WIN_MOVE_TYPE, PIXEL_FILL(0));
+    ClearWindowTilemap(B_WIN_MOVE_TYPE);
+    CopyWindowToVram(B_WIN_MOVE_TYPE, COPYWIN_GFX);
 }
 
 static void ShowMoveSelectionCategoryIcon(enum DamageCategory category)
